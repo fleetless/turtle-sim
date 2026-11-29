@@ -179,7 +179,7 @@ editing.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FLEETLESS_TOKEN` | — | The robot's token. Unset, empty or blank: no bridge is started. |
+| `FLEETLESS_TOKEN` | none | The robot's token. Unset, empty or blank: no bridge is started. |
 | `FLEETLESS_CLOUD_URL` | the bridge's own default | Passed through to the bridge. |
 | `TURTLE_MAP` | `/opt/turtle/maps/garden.png` | The map file. |
 | `TURTLE_BATTERY_DRAIN` | `1.0` | Factor on the battery's discharge. `0` turns it off. Charging is not scaled. |
@@ -249,12 +249,12 @@ docker exec -it turtle ros2 action send_goal --feedback /turtle/drive_to fleetle
 
 The container keeps a `ros2` daemon running from its start, so the first
 answer is the whole graph and not the half a cold one knows. Inside ROS a
-cell's two fields are `x` and `y`. In Fleetless they are `cell_x` and
-`cell_y`, because a parameter there has two letters at least. Same cell.
+cell's two fields are `x` and `y`. In Fleetless the same cell is `cell_x` and
+`cell_y`, because a parameter there has two letters at least.
 
 | Topic | Type | Rate |
 |---|---|---|
-| `/cmd_vel` (in) | `geometry_msgs/msg/Twist` | — |
+| `/cmd_vel` (in) | `geometry_msgs/msg/Twist` | as sent |
 | `/odom` | `nav_msgs/msg/Odometry` | 20 Hz |
 | `/tf`, `/tf_static` | | 20 Hz, once |
 | `/scan` | `sensor_msgs/msg/LaserScan` | 5 Hz |
@@ -330,7 +330,7 @@ nothing: only a command other than zero is a person at the controls, and
 that one ends the goal at once.
 
 **The odometry is exact.** The pose published is the pose simulated, and
-`map → odom` is the identity. No noise, no drift, no slip. A real robot is
+`map → odom` is the identity, with no noise, drift or slip. A real robot is
 not this lucky.
 
 **The cameras are drawn, not filmed.** Both pictures are computed from the
