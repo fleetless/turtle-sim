@@ -53,13 +53,13 @@ what. Take [`fleetless/turtle.fleetless.yaml`](fleetless/turtle.fleetless.yaml),
 which the view also hands out at <http://localhost:8765/fleetless.yaml>, put
 it into the robot's configuration in the console and publish it.
 
-The cloud reads the turtle's names and message types when it first connects,
-and publishing checks the file against them. If the publish still lists
-`unknown_type` warnings, the read had not finished: press **Read from robot**
-beside the editor, on the **Robot's names** tab (over MCP:
-`console_introspection_write`, action `refresh`), and publish again. They are
-warnings either way. The file publishes, the bridge applies it, the values
-flow.
+The cloud reads the turtle's names and message types when it first connects
+and once more a minute later, and publishing checks the file against them. If
+the publish still lists `unknown_type` warnings, the read had not finished:
+press **Read from robot** beside the editor, on the **Robot's names** tab
+(over MCP: `console_introspection_write`, action `refresh`), and publish again.
+They are warnings either way. The file publishes, the bridge applies it, the
+values flow.
 
 ## 🕹️ What to try
 
