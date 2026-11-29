@@ -6,14 +6,15 @@ it gets released.
 ## Where the work happens
 
 The canonical repository is
-[github.com/fleetless/turtle-sim](https://github.com/fleetless/turtle-sim) —
-public. **Pull requests are welcome** — we read them, review them, land them.
+[github.com/fleetless/turtle-sim](https://github.com/fleetless/turtle-sim),
+and it is public. **Pull requests are welcome**: we read them, review them and
+land them.
 A bug or a question goes into an issue there. A vulnerability goes by mail:
 [`SECURITY.md`](SECURITY.md).
 
 **CI runs every check below on every pull request and every push to `main`**
 (`.github/workflows/verify.yml`). That doesn't make running them yourself
-optional — a red run ten minutes after you pushed is a worse loop than a red
+optional: a red run ten minutes after you pushed is a worse loop than a red
 test on your own machine, and CI runs the same commands this file does. The
 checks:
 
@@ -82,7 +83,7 @@ image for amd64 and for arm64, each on a runner of its own kind, and runs the
 smoke test on both. Only then does anything get a name: the tag, the image as
 `ghcr.io/fleetless/turtle-sim:X.Y.Z` and `latest`, and a GitHub release whose
 notes name the bridge inside. Nothing deploys the image. Nobody runs this by
-hand outside the button — see `.github/workflows/release.yml` for what it
+hand outside the button. See `.github/workflows/release.yml` for what it
 does and in what order.
 
 ## Commit messages
@@ -99,9 +100,9 @@ footer, marks a breaking change; below 1.0 that is a minor version too. So
 `feat` is for something whoever runs the image gets. A change to tests, CI,
 tooling or documentation alone is `test`, `ci`, `build` or `docs`.
 
-**The release notes are your commit subjects, verbatim, one bullet each** —
+**The release notes are your commit subjects, verbatim, one bullet each**,
 every one of them, whatever its type. A subject that would read strangely as
-a release note — "wip", "fix typo", "address review" — reads exactly as
+a release note ("wip", "fix typo", "address review") reads exactly as
 strangely to whoever looks up what changed in the image they pulled.
 
 **A commit message is public the moment it is pushed, and stays.** It cites

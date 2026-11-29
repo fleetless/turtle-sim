@@ -3,7 +3,7 @@
 ## Reporting a vulnerability
 
 Email **security@fleetless.dev** with what you did, what happened, what you
-expected, and a version — the image's, which
+expected, and a version: the image's, which
 `docker image inspect ghcr.io/fleetless/turtle-sim` shows as the label
 `org.opencontainers.image.version`, or the git commit. We acknowledge within
 three working days and tell you what we intend to do.
@@ -20,7 +20,7 @@ network, so it is worth stating precisely where its surface ends.
 
 One container. Inside run the simulator, the cameras, ROS's
 `robot_state_publisher`, the view, a `ros2` daemon and, when a token is set,
-the bridge — all of them as the user `turtle`, uid 1000, none as root.
+the bridge, all of them as the user `turtle`, uid 1000, none as root.
 
 ### One port listens: the view
 
