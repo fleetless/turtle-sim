@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+# Seconds each ROS test file takes, for `./run-tests.sh ros --shard <i>/<N>`,
+# which cuts the suite into parts of about equal time with them. Measured on
+# a hosted runner (ubuntu-latest), whole seconds, at least 1.
+#
+# Nothing here decides what runs: the parts are cut from the test files found
+# in the checkout on every run. A file missing here counts as the mean of the
+# files named, and a line naming no file is ignored. A stale number makes the
+# parts uneven, never incomplete; CI's `ros-shards` job proves they add up to
+# the suite.
+#
+# To refresh: take a green `verify` run on main and read the ROS parts' logs
+# with timestamps (`gh run view <run> --log`). pytest prints a file's line
+# of dots as it goes and ends it when the next file begins, so a file's
+# seconds are the time from the line before its own to its last line.
+#
+# <seconds> <path from the repository's root>
+19 ros/fleetless_turtle_bringup/test/test_bringup.py
+28 ros/fleetless_turtle_bringup/test/test_bringup_graph.py
+38 ros/fleetless_turtle_bringup/test/test_bringup_join.py
+1 ros/fleetless_turtle_cameras/test/render/test_constants.py
+2 ros/fleetless_turtle_cameras/test/render/test_eye.py
+1 ros/fleetless_turtle_cameras/test/render/test_floor.py
+1 ros/fleetless_turtle_cameras/test/render/test_top.py
+11 ros/fleetless_turtle_cameras/test/test_cameras_launch.py
+15 ros/fleetless_turtle_cameras/test/test_cameras_node.py
+38 ros/fleetless_turtle_cameras/test/test_cameras_stop.py
+1 ros/fleetless_turtle_description/test/test_description.py
+3 ros/fleetless_turtle_msgs/test/test_interfaces.py
+1 ros/fleetless_turtle_sim/test/core/test_battery.py
+1 ros/fleetless_turtle_sim/test/core/test_constants.py
+1 ros/fleetless_turtle_sim/test/core/test_drive.py
+1 ros/fleetless_turtle_sim/test/core/test_goals.py
+1 ros/fleetless_turtle_sim/test/core/test_joints.py
+2 ros/fleetless_turtle_sim/test/core/test_navigation.py
+1 ros/fleetless_turtle_sim/test/core/test_pace.py
+1 ros/fleetless_turtle_sim/test/core/test_sensors.py
+1 ros/fleetless_turtle_sim/test/core/test_simulation.py
+1 ros/fleetless_turtle_sim/test/core/test_world.py
+138 ros/fleetless_turtle_sim/test/test_services_and_actions_launch.py
+8 ros/fleetless_turtle_sim/test/test_simulator_joints.py
+22 ros/fleetless_turtle_sim/test/test_simulator_launch.py
+25 ros/fleetless_turtle_sim/test/test_simulator_refusals.py
+39 ros/fleetless_turtle_sim/test/test_simulator_stop.py
+21 ros/fleetless_turtle_viewer/test/test_viewer_node.py
+1 ros/fleetless_turtle_viewer/test/test_viewer_origin.py
+37 ros/fleetless_turtle_viewer/test/test_viewer_stop.py

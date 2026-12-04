@@ -1,9 +1,33 @@
 # SPDX-License-Identifier: Apache-2.0
 # Every pull request and every push to `main`: the commit messages, then
-# everything ./run-tests.sh knows, one mode per step, cheapest first, so the
-# quickest failure is the first one. The modes run in Docker. The commit
-# messages are read by Node on the runner itself: that check is about the
-# git history, which a container that is handed the tree does not see.
+# everything ./run-tests.sh knows, each mode on a machine of its own, side by
+# side. The modes run in Docker. The commit messages are read by Node on the
+# runner itself: that check is about the git history, which a container that
+# is handed the tree does not see.
+#
+# **The ROS tests run as SHARD_COUNT parts, each on a machine of its own**
+# (`./run-tests.sh ros --shard`). In one job they took seven and a half
+# minutes after a two-minute image build, and they cannot run faster on one
+# machine: they run one at a time, because the launch tests measure rates.
+# The `ros-shards` job checks that the parts add up to the whole suite.
+#
+# **Each image is kept in the Actions cache**, one cache scope per image and
+# ISO week. `ros-image` writes the ROS test image's, and the jobs that need
+# that image load it from there; `image` writes and reads its own. A job
+# that loads an image does not wait for the job that writes it: on a warm
+# cache that would only add the writer's own minute to it. On a miss (a new
+# week, a changed Dockerfile or package.xml, an evicted entry) every job
+# builds the image itself until the cache is written. A cache that cannot be
+# written is only a warning (`ignore-error`): the image is still built.
+#
+# What a layer is filed under is what it was built from: the base image's
+# digest, the Dockerfile's instructions, the bytes of the files it copies.
+# What those instructions fetch, apt's packages and rosdep's index, is not
+# part of that; the week in the scope starts an empty cache every Monday
+# (UTC), so they are fetched fresh at least once a week.
+#
+# After the load, run-tests.sh runs unchanged: its own `docker build` meets
+# the layers the load just put in Docker's build cache and builds nothing.
 #
 # A hosted runner: this repository is public, and a pull request is a
 # stranger's code.
@@ -25,12 +49,21 @@ concurrency:
 permissions:
   contents: read
 
+# How many parts the ROS tests run as. The `shard:` list below spells the
+# same numbers out, because a matrix cannot read this; the `ros-shards` job
+# refuses the two disagreeing.
+env:
+  SHARD_COUNT: 3
+  # docker/build-push-action's job summary and build-record upload, after
+  # every build and load: nothing here reads them.
+  DOCKER_BUILD_SUMMARY: false
+  DOCKER_BUILD_RECORD_UPLOAD: false
+
 jobs:
-  # The job's name is the check's name. release.yml asks for it by that
-  # name before it releases a commit.
-  verify:
+  # The quick ones, cheapest first, so the quickest failure is the first one.
+  checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
@@ -70,7 +103,156 @@ jobs:
         run: ./run-tests.sh unit
       - name: yaml
         run: ./run-tests.sh yaml
-      - name: ros
-        run: ./run-tests.sh ros
-      - name: image
-        run: ./run-tests.sh image
+
+  # Builds the ROS test image and writes its layers to the Actions cache for
+  # the parts and `ros-shards` to load. Nothing waits for this job.
+  ros-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: the cache's week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/ros.Dockerfile
+          tags: turtle-sim:test-ros
+          provenance: false
+          cache-from: type=gha,scope=ros-test-image-${{ steps.week.outputs.week }}
+          cache-to: type=gha,mode=max,ignore-error=true,scope=ros-test-image-${{ steps.week.outputs.week }}
+
+  ros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: the cache's week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - name: load the ROS test image from the cache, or build it on a miss
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/ros.Dockerfile
+          tags: turtle-sim:test-ros
+          provenance: false
+          cache-from: type=gha,scope=ros-test-image-${{ steps.week.outputs.week }}
+      - run: ./run-tests.sh ros --shard "${{ matrix.shard }}/$SHARD_COUNT"
+
+  # The parts are cut from the test files found on every run (run-tests.sh,
+  # "Shards"), so nothing lists which file goes where; this job is what
+  # proves that cut covers the suite. It collects the whole suite's test ids
+  # once, then each part's, and fails unless the parts together are exactly
+  # the suite: no id in no part, none in two. A file pytest collects and
+  # run-tests.sh's file patterns miss shows up here as missing ids.
+  #
+  # One colcon workspace for all of them (TURTLE_TEST_WS): it is built once,
+  # and every collection after the first finds nothing to rebuild.
+  ros-shards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TURTLE_TEST_WS: turtle-sim-ros-shards
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: the cache's week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - name: load the ROS test image from the cache, or build it on a miss
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: docker/ros.Dockerfile
+          tags: turtle-sim:test-ros
+          provenance: false
+          cache-from: type=gha,scope=ros-test-image-${{ steps.week.outputs.week }}
+      - name: the parts add up to the suite
+        run: |
+          set -euo pipefail
+          listed=$(sed -n 's/^ *shard: \[\(.*\)\] *$/\1/p' .github/workflows/verify.yml)
+          wanted=$(seq -s ', ' 1 "$SHARD_COUNT")
+          if [ "$listed" != "$wanted" ]; then
+            echo "the ros matrix lists shards [$listed]; SHARD_COUNT=$SHARD_COUNT wants [$wanted]" >&2
+            exit 1
+          fi
+          ./run-tests.sh ros --collect-only | LC_ALL=C sort > suite.txt
+          for i in $(seq 1 "$SHARD_COUNT"); do
+            ./run-tests.sh ros --collect-only --shard "$i/$SHARD_COUNT"
+          done | LC_ALL=C sort > parts.txt
+          echo "suite: $(wc -l < suite.txt) test ids; $SHARD_COUNT parts: $(wc -l < parts.txt)"
+          if [ ! -s suite.txt ]; then
+            echo "the suite collected no test ids; nothing was compared" >&2
+            exit 1
+          fi
+          if ! cmp -s suite.txt parts.txt; then
+            echo "in the suite, in no part:" >&2
+            LC_ALL=C comm -23 suite.txt parts.txt >&2
+            echo "in a part, not in the suite, or in two parts:" >&2
+            LC_ALL=C comm -13 suite.txt parts.txt >&2
+            exit 1
+          fi
+
+  # The image itself: built with the Actions cache, then run-tests.sh builds
+  # it again from Docker's build cache, smoke-tests it and brings
+  # docker-compose.yaml up against it.
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: the cache's week
+        id: week
+        run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: turtle-sim:test
+          provenance: false
+          cache-from: type=gha,scope=image-${{ steps.week.outputs.week }}
+          cache-to: type=gha,mode=max,ignore-error=true,scope=image-${{ steps.week.outputs.week }}
+      - run: ./run-tests.sh image
+
+  # The job's name is the check's name. release.yml asks for it by that name
+  # before it releases a commit, so it stands for every job above; the
+  # matrix's own checks, `ros (1)` to `ros (3)`, move with the shard count.
+  verify:
+    needs: [checks, ros-image, ros, ros-shards, image]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: every job this one stands for
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          ROS_IMAGE: ${{ needs.ros-image.result }}
+          ROS: ${{ needs.ros.result }}
+          ROS_SHARDS: ${{ needs.ros-shards.result }}
+          IMAGE: ${{ needs.image.result }}
+        run: |
+          set -euo pipefail
+          echo "checks=$CHECKS ros-image=$ROS_IMAGE ros=$ROS ros-shards=$ROS_SHARDS image=$IMAGE"
+          # `if: always()` above is the load-bearing half. Without it this
+          # job is skipped when a job it needs fails, and a skipped check
+          # reads as passed to whoever asks for it by name. So the results
+          # are read here by hand rather than left to `needs:`.
+          [ "$CHECKS" = success ] || { echo "the commit messages, lint, unit or yaml did not pass" >&2; exit 1; }
+          [ "$ROS_IMAGE" = success ] || { echo "the ROS test image did not build" >&2; exit 1; }
+          [ "$ROS" = success ] || { echo "the ROS tests did not pass" >&2; exit 1; }
+          # A green suite whose parts miss a file is green about less than
+          # the suite.
+          [ "$ROS_SHARDS" = success ] || { echo "the ROS parts do not add up to the suite" >&2; exit 1; }
+          [ "$IMAGE" = success ] || { echo "the image or its smoke test did not pass" >&2; exit 1; }
