@@ -103,6 +103,21 @@ jobs:
         run: ./run-tests.sh unit
       - name: yaml
         run: ./run-tests.sh yaml
+      # The scan gates (fleetless/fleetless#1419), from the copy every
+      # repository carries in .github/release/scanning.mjs, whose tests
+      # `unit` ran: every action pinned by commit, `pnpm audit --prod`
+      # against audit-allowlist.json, and no secret in the commits this run
+      # brings (redacted: this log is public).
+      - run: corepack enable
+      - run: node .github/release/scanning.mjs pins
+      - run: node .github/release/scanning.mjs audit --public
+      - name: leaks in this run's commits
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: node .github/release/scanning.mjs leaks
 
   # Builds the ROS test image and writes its layers to the Actions cache for
   # the parts and `ros-shards` to load. Nothing waits for this job.
@@ -249,7 +264,7 @@ jobs:
           # job is skipped when a job it needs fails, and a skipped check
           # reads as passed to whoever asks for it by name. So the results
           # are read here by hand rather than left to `needs:`.
-          [ "$CHECKS" = success ] || { echo "the commit messages, lint, unit or yaml did not pass" >&2; exit 1; }
+          [ "$CHECKS" = success ] || { echo "the commit messages, lint, unit, yaml or a scan gate did not pass" >&2; exit 1; }
           [ "$ROS_IMAGE" = success ] || { echo "the ROS test image did not build" >&2; exit 1; }
           [ "$ROS" = success ] || { echo "the ROS tests did not pass" >&2; exit 1; }
           # A green suite whose parts miss a file is green about less than
