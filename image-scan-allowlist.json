@@ -1,0 +1,4 @@
+{
+  "$comment": "What the release image scan may report (Grype, High and Critical with a fix) and is accepted until review_by, with the reason: one entry per id and package, {\"id\", \"package\", \"reachable\", \"reason\", \"review_by\"}. Read by .github/release/scanning.mjs image. Public repository: the advisory id and one line.",
+  "advisories": []
+}

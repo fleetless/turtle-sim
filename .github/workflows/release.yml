@@ -216,6 +216,19 @@ jobs:
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "The push answered no digest (got '$DIGEST')." >&2; exit 1; }
           echo "$ARCH=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "$IMAGE@$DIGEST is linux/$ARCH"
+      # The image scan (fleetless/fleetless#1419): Grype over the digest just
+      # pushed, on this leg's own architecture. A High or Critical finding
+      # with a fix that image-scan-allowlist.json does not accept fails the
+      # leg, and `publish` names nothing: the digest stays unnamed, and the
+      # next press after the fix continues the release.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: image scan, High and Critical with a fix
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: node .github/release/scanning.mjs image --ref "$IMAGE@$DIGEST" --public
 
   publish:
     needs: [prepare, image]
