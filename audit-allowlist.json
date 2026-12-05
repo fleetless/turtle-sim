@@ -1,0 +1,4 @@
+{
+  "$comment": "What `pnpm audit --prod` may report and is accepted until review_by, with the reason: one entry per id and package, {\"id\", \"package\", \"reachable\", \"reason\", \"review_by\"}. Read by .github/release/scanning.mjs audit. Public repository: the advisory id and one line.",
+  "advisories": []
+}
