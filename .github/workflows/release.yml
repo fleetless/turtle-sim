@@ -52,10 +52,10 @@ jobs:
       bridge: ${{ steps.bridge.outputs.version }}
       digest: ${{ steps.existing.outputs.digest }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           package-manager-cache: false
@@ -98,7 +98,7 @@ jobs:
           [[ "$bridge" =~ ^[A-Za-z0-9.+~:-]+$ ]] || { echo "'$bridge' is not a Debian version." >&2; exit 1; }
           echo "version=$bridge" >> "$GITHUB_OUTPUT"
           echo "the bridge inside: $bridge"
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -107,7 +107,9 @@ jobs:
       # release published; building again would give the same tag a second
       # digest. It has to come from this commit, though: a version is one
       # commit, and an image of another one under its name is refused, not
-      # tagged.
+      # tagged. Such an image skips the legs and their image scan: a version
+      # is named only after both legs passed it (fleetless/fleetless#1419),
+      # so it continues a scanned release, or one published before the scan.
       - name: already built?
         id: existing
         env:
@@ -153,13 +155,13 @@ jobs:
       COMMIT: ${{ needs.prepare.outputs.commit }}
       BRIDGE: ${{ needs.prepare.outputs.bridge }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           persist-credentials: false
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: build
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
@@ -188,7 +190,7 @@ jobs:
         env:
           SMOKE_NAME: turtle-sim-release-smoke
         run: docker/smoke-test.sh turtle-sim:release
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -197,7 +199,7 @@ jobs:
       # were just tested are the layers that go up.
       - name: push by digest
         id: push
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           platforms: linux/${{ matrix.arch }}
@@ -216,6 +218,19 @@ jobs:
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "The push answered no digest (got '$DIGEST')." >&2; exit 1; }
           echo "$ARCH=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "$IMAGE@$DIGEST is linux/$ARCH"
+      # The image scan (fleetless/fleetless#1419): Grype over the digest just
+      # pushed, on this leg's own architecture. A High or Critical finding
+      # with a fix that image-scan-allowlist.json does not accept fails the
+      # leg, and `publish` names nothing: the digest stays unnamed, and the
+      # next press after the fix continues the release.
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: image scan, High and Critical with a fix
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: node .github/release/scanning.mjs image --ref "$IMAGE@$DIGEST" --public
 
   publish:
     needs: [prepare, image]
@@ -237,12 +252,12 @@ jobs:
       AMD64: ${{ needs.image.outputs.amd64 }}
       ARM64: ${{ needs.image.outputs.arm64 }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           ref: ${{ needs.prepare.outputs.commit }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           package-manager-cache: false
@@ -259,7 +274,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node .github/release/release.mjs create-tag --version "$VERSION" --sha "$COMMIT"
-      - uses: docker/login-action@v4
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}

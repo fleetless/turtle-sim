@@ -65,7 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
           # The whole history, not the action's one commit. The step below
@@ -73,7 +73,7 @@ jobs:
           # neither of them could only guess. It also has to hold the commit
           # that check starts after, or the check refuses the clone.
           fetch-depth: 0
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
           package-manager-cache: false
@@ -103,6 +103,23 @@ jobs:
         run: ./run-tests.sh unit
       - name: yaml
         run: ./run-tests.sh yaml
+      # The scan gates (fleetless/fleetless#1419), from the copy every
+      # repository carries in .github/release/scanning.mjs, whose tests
+      # `unit` ran: every action pinned by commit (and its tag names that
+      # commit), `pnpm audit --prod` against audit-allowlist.json, the image
+      # allowlist the release reads valid and unexpired, and no secret in the
+      # commits this run brings (redacted: this log is public).
+      - run: corepack enable
+      - run: node .github/release/scanning.mjs pins
+      - run: node .github/release/scanning.mjs audit --public
+      - run: node .github/release/scanning.mjs allowlist image-scan-allowlist.json --image --public
+      - name: leaks in this run's commits
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: node .github/release/scanning.mjs leaks
 
   # Builds the ROS test image and writes its layers to the Actions cache for
   # the parts and `ros-shards` to load. Nothing waits for this job.
@@ -110,13 +127,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - name: the cache's week
         id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/ros.Dockerfile
@@ -133,14 +150,14 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - name: the cache's week
         id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
       - name: load the ROS test image from the cache, or build it on a miss
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/ros.Dockerfile
@@ -164,14 +181,14 @@ jobs:
     env:
       TURTLE_TEST_WS: turtle-sim-ros-shards
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - name: the cache's week
         id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
       - name: load the ROS test image from the cache, or build it on a miss
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: docker/ros.Dockerfile
@@ -211,13 +228,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
       - name: the cache's week
         id: week
         run: echo "week=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v7
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           tags: turtle-sim:test
@@ -249,7 +266,7 @@ jobs:
           # job is skipped when a job it needs fails, and a skipped check
           # reads as passed to whoever asks for it by name. So the results
           # are read here by hand rather than left to `needs:`.
-          [ "$CHECKS" = success ] || { echo "the commit messages, lint, unit or yaml did not pass" >&2; exit 1; }
+          [ "$CHECKS" = success ] || { echo "the commit messages, lint, unit, yaml or a scan gate did not pass" >&2; exit 1; }
           [ "$ROS_IMAGE" = success ] || { echo "the ROS test image did not build" >&2; exit 1; }
           [ "$ROS" = success ] || { echo "the ROS tests did not pass" >&2; exit 1; }
           # A green suite whose parts miss a file is green about less than
