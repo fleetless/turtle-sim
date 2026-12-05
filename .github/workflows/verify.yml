@@ -105,12 +105,14 @@ jobs:
         run: ./run-tests.sh yaml
       # The scan gates (fleetless/fleetless#1419), from the copy every
       # repository carries in .github/release/scanning.mjs, whose tests
-      # `unit` ran: every action pinned by commit, `pnpm audit --prod`
-      # against audit-allowlist.json, and no secret in the commits this run
-      # brings (redacted: this log is public).
+      # `unit` ran: every action pinned by commit (and its tag names that
+      # commit), `pnpm audit --prod` against audit-allowlist.json, the image
+      # allowlist the release reads valid and unexpired, and no secret in the
+      # commits this run brings (redacted: this log is public).
       - run: corepack enable
       - run: node .github/release/scanning.mjs pins
       - run: node .github/release/scanning.mjs audit --public
+      - run: node .github/release/scanning.mjs allowlist image-scan-allowlist.json --image --public
       - name: leaks in this run's commits
         env:
           EVENT: ${{ github.event_name }}

@@ -107,7 +107,9 @@ jobs:
       # release published; building again would give the same tag a second
       # digest. It has to come from this commit, though: a version is one
       # commit, and an image of another one under its name is refused, not
-      # tagged.
+      # tagged. Such an image skips the legs and their image scan: a version
+      # is named only after both legs passed it (fleetless/fleetless#1419),
+      # so it continues a scanned release, or one published before the scan.
       - name: already built?
         id: existing
         env:
