@@ -2,7 +2,7 @@
 # The image behind `./run-tests.sh lint` and `./run-tests.sh unit`: plain
 # Python, no ROS. numpy and Python match what Ubuntu 24.04 gives the real
 # image; everything is pinned, so a red run is ours.
-FROM python:3.12-slim
+FROM python:3.15-slim
 RUN pip install --no-cache-dir --disable-pip-version-check \
       numpy==1.26.4 \
       opencv-python-headless==4.10.0.84 \
