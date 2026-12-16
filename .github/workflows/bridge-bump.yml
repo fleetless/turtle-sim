@@ -12,8 +12,8 @@
 # that version (scripts/bridge-deb-sha256). If the two disagree, the run
 # fails and opens nothing. If they agree, a pull request moves both lines,
 # `fix(image): bridge <version>`. Its `verify` builds the image with the new
-# bridge and runs the smoke test. Nothing merges it but a person or an
-# agent: a bridge that needs more than a new pin gets it on that branch.
+# bridge and runs the smoke test. A maintainer merges it: a bridge that
+# needs more than a new pin gets it on that branch.
 #
 # It runs once a day, by hand, and when a promotion of a bridge says so
 # (`bridge-promoted`). What the dispatch carries is not read: whoever sends
