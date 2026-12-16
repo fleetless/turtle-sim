@@ -11,6 +11,8 @@ and it is public. **Pull requests are welcome**: we read them, review them and
 land them.
 A bug or a question goes into an issue there. A vulnerability goes by mail:
 [`SECURITY.md`](SECURITY.md).
+Maintainers answer issues, discussions, pull requests and mail, each from
+their own account.
 
 **CI runs every check below on every pull request and every push to `main`**
 (`.github/workflows/verify.yml`). That doesn't make running them yourself
