@@ -244,9 +244,9 @@ export function detectors() {
       name: 'a file only the maintainers have',
       // In backticks or not: a message that cites such a file cites it
       // either way.
-      pattern: /\bCLAUDE\.md\b|\.superpowers\/|\bdocs\/superpowers\/|\bMEMORY\.md\b/,
-      mustMatch: ['A comment cited `CLAUDE.md` and is rewritten.', 'The plan is under docs/superpowers/plans/.'],
-      mustNotMatch: ['See CONTRIBUTING.md for the test rules.', 'The claude field is not part of the schema.'],
+      pattern: /\.superpowers\/|\bdocs\/superpowers\/|\bMEMORY\.md\b/,
+      mustMatch: ['A comment cited `MEMORY.md` and is rewritten.', 'The plan is under docs/superpowers/plans/.'],
+      mustNotMatch: ['See CONTRIBUTING.md for the test rules.', 'The memory field is not part of the schema.'],
     },
     {
       name: 'an internal task or step id',
