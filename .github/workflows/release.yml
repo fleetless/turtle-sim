@@ -108,7 +108,7 @@ jobs:
       # digest. It has to come from this commit, though: a version is one
       # commit, and an image of another one under its name is refused, not
       # tagged. Such an image skips the legs and their image scan: a version
-      # is named only after both legs passed it (fleetless/fleetless#1419),
+      # is named only after both legs passed it,
       # so it continues a scanned release, or one published before the scan.
       - name: already built?
         id: existing
@@ -218,7 +218,7 @@ jobs:
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "The push answered no digest (got '$DIGEST')." >&2; exit 1; }
           echo "$ARCH=$DIGEST" >> "$GITHUB_OUTPUT"
           echo "$IMAGE@$DIGEST is linux/$ARCH"
-      # The image scan (fleetless/fleetless#1419): Grype over the digest just
+      # The image scan: Grype over the digest just
       # pushed, on this leg's own architecture. A High or Critical finding
       # with a fix that image-scan-allowlist.json does not accept fails the
       # leg, and `publish` names nothing: the digest stays unnamed, and the
