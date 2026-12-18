@@ -103,7 +103,7 @@ jobs:
         run: ./run-tests.sh unit
       - name: yaml
         run: ./run-tests.sh yaml
-      # The scan gates (fleetless/fleetless#1419), from the copy every
+      # The scan gates, from the copy every
       # repository carries in .github/release/scanning.mjs, whose tests
       # `unit` ran: every action pinned by commit (and its tag names that
       # commit), `pnpm audit --prod` against audit-allowlist.json, the image

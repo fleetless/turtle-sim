@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// What release.yml must keep around its image scan (fleetless/fleetless#1419):
+// What release.yml must keep around its image scan:
 // each leg scans the digest it pushed, after the push and nothing letting a
 // red scan through, and `publish`, which names the image, waits for both
 // legs. The workflow is read as text; nothing here runs it.
